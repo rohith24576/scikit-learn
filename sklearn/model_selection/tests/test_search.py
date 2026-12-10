@@ -780,6 +780,27 @@ def test_refit_callable_multi_metric():
     # Ensure `best_score_` is disabled when using `refit=callable`
     assert not hasattr(clf, "best_score_")
 
+    err_msg = (
+        "The `score` method cannot be used when `scoring` is multimetric "
+        "and `refit` is a callable"
+    )
+    with pytest.raises(ValueError, match=err_msg):
+        clf.score(X, y)
+
+    # Also check when `scoring` is a callable returning a dict of scores
+    def multimetric_scorer(est, X, y):
+        return {"acc": accuracy_score(y, est.predict(X)), "prec": 1.0}
+
+    clf_callable_scoring = GridSearchCV(
+        LinearSVC(random_state=42),
+        {"C": [0.01, 0.1, 1]},
+        scoring=multimetric_scorer,
+        refit=refit_callable,
+    )
+    clf_callable_scoring.fit(X, y)
+    with pytest.raises(ValueError, match=err_msg):
+        clf_callable_scoring.score(X, y)
+
 
 def test_gridsearch_nd():
     # Pass X as list in GridSearchCV

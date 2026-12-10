@@ -504,7 +504,9 @@ class BaseSearchCV(
         """Return the score on the given data, if the estimator has been refit.
 
         This uses the score defined by ``scoring`` where provided, and the
-        ``best_estimator_.score`` method otherwise.
+        ``best_estimator_.score`` method otherwise. Not supported when
+        ``scoring`` is multimetric and ``refit`` is a callable, since no
+        single metric is selected for refitting.
 
         Parameters
         ----------
@@ -535,6 +537,14 @@ class BaseSearchCV(
         check_is_fitted(self)
 
         _raise_for_params(params, self, "score")
+
+        if self.multimetric_ and callable(self.refit):
+            raise ValueError(
+                "The `score` method cannot be used when `scoring` is multimetric "
+                "and `refit` is a callable, because no single metric is selected "
+                "for refitting. Use `best_estimator_.score` or evaluate the "
+                "scorers in `scorer_` directly."
+            )
 
         if _routing_enabled():
             score_params = process_routing(self, "score", **params).scorer["score"]
